@@ -8,8 +8,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-import static java.lang.Class.forName;
-
 public final class DatabaseConnection {
     private static final String URL;
 

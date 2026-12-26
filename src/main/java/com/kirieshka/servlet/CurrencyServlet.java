@@ -1,5 +1,6 @@
 package com.kirieshka.servlet;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.service.CurrencyService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,15 +13,15 @@ import java.io.PrintWriter;
 @WebServlet("/currencies")
 public class CurrencyServlet extends HttpServlet {
     private final CurrencyService service = new CurrencyService();
+    private ObjectMapper mapper = new ObjectMapper();
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException
     {
-        response.setContentType("text/html; charset=UTF-8");
-        PrintWriter out = response.getWriter();
-        var currency = service.getAll();
-        for(int i = 0; i < currency.size(); i ++)
+        response.setContentType("application/json; charset=UTF-8");
+        var currencies = service.getAll();
+        for(int i = 0; i < currencies.size(); i ++)
         {
-            out.println("Валюта: " + currency.get(i).getFullName());
+            mapper.writeValue(response.getWriter(), currencies);
         }
 
     }

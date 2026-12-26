@@ -15,7 +15,7 @@ public class CurrencyDao {
     }
     public List<Currency> findAll()
     {
-        String sql = "SELECT * FROM currency";
+        String sql = "SELECT id, code, fullName, sign FROM currency";
         List<Currency> currencies = new ArrayList<>();
         try(PreparedStatement ps = connection.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()){
