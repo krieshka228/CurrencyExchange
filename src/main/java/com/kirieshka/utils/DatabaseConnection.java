@@ -1,6 +1,5 @@
 package com.kirieshka.utils;
 
-import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
@@ -10,6 +9,7 @@ import java.util.Properties;
 
 public final class DatabaseConnection {
     private static final String URL;
+    private static volatile boolean initializated = false;
 
     static {
         Properties props = new Properties();
@@ -29,6 +29,8 @@ public final class DatabaseConnection {
                 Class.forName("org.sqlite.JDBC");
             }
 
+
+
         }
         catch (IOException | ClassNotFoundException e)
         {
@@ -38,6 +40,24 @@ public final class DatabaseConnection {
     }
     public static Connection getConnection() throws SQLException
     {
+        initialize();
         return DriverManager.getConnection(URL);
+    }
+    public static void  initialize()
+    {
+        if(!initializated)
+        {
+            synchronized (DatabaseConnection.class)
+            {
+                try {
+                    DatabaseInitializer.initTablesIfNotExist(DriverManager.getConnection(URL));
+                }
+                catch (SQLException ex)
+                {
+                    throw new RuntimeException("Ошибка при загрузке конфигурации БД", ex);
+                }
+            }
+        }
+
     }
 }

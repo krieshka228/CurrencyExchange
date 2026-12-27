@@ -8,21 +8,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 
-@WebServlet("/currencies")
+@WebServlet("/currencies/*")
 public class CurrencyServlet extends HttpServlet {
-    private final CurrencyService service = new CurrencyService();
+    private CurrencyService service = new CurrencyService();
     private ObjectMapper mapper = new ObjectMapper();
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException
-    {
-        response.setContentType("application/json; charset=UTF-8");
-        var currencies = service.getAll();
-        for(int i = 0; i < currencies.size(); i ++)
-        {
-            mapper.writeValue(response.getWriter(), currencies);
-        }
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    throws IOException {
+        String[] path = request.getPathInfo().split("/");
+        String code = path[1];
 
+        response.setContentType("application/json; charset=UTF-8");
+        mapper.writeValue(response.getWriter(), service.getCurrencyForCode(code));
     }
 }

@@ -1,7 +1,7 @@
 package com.kirieshka.dao;
 
 import com.kirieshka.exception.DatabaseAddException;
-import com.kirieshka.exception.DatabaseFindExeption;
+import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.model.Currency;
 
 import java.sql.*;
@@ -15,7 +15,7 @@ public class CurrencyDao {
     }
     public List<Currency> findAll()
     {
-        String sql = "SELECT id, code, fullName, sign FROM currency";
+        String sql = "SELECT Id, Code, FullName, Sign FROM Currencies";
         List<Currency> currencies = new ArrayList<>();
         try(PreparedStatement ps = connection.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()){
@@ -28,12 +28,12 @@ public class CurrencyDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindExeption("Не удалось найти данные: ", ex);
+            throw new DatabaseFindException("Не удалось найти данные: ", ex);
         }
     }
     public Currency add(Currency currency)
     {
-        String sql = "INSERT INTO currency (code,fullName,sign)" +
+        String sql = "INSERT INTO Currencies (Code,FullName,Sign)" +
                 "VALUES (?,?,?)";
         try(PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1,currency.getCode());
@@ -50,24 +50,24 @@ public class CurrencyDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseAddException("Не получилось добавить базу ", ex);
+            throw new DatabaseAddException("Не получилось добавить данные ", ex);
         }
 
     }
     public Currency getCurrencyForCode(String code)
     {
-        String sql = "SELECT id, code, fullName, sign FROM currency WHERE code = ?";
+        String sql = "SELECT Id, Code, FullName, Sign FROM Currencies WHERE Code = ?";
         try(PreparedStatement ps = connection.prepareStatement(sql);) {
             ps.setString(1, code);
             ResultSet rs = ps.executeQuery();
             if (!rs.next()) {
-                throw new DatabaseFindExeption("Currency по коду не найден: " + code, null);
+                throw new DatabaseFindException("Currency по коду не найден: " + code, null);
             }
             return new Currency(rs.getInt("id"), rs.getString("code"), rs.getString("fullName"), rs.getString("sign"));
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindExeption("Currency по коду не найден: ", ex);
+            throw new DatabaseFindException("Currency по коду не найден: ", ex);
         }
     }
 }
