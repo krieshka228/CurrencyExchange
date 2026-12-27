@@ -1,0 +1,25 @@
+package com.kirieshka.dto;
+
+import com.kirieshka.model.Currency;
+
+public record GetExchangeRatesDTO(int Id, Currency baseCurrency, Currency targetCurrency, double rate) {
+    @Override
+    public int Id() {
+        return Id;
+    }
+
+    @Override
+    public Currency baseCurrency() {
+        return baseCurrency;
+    }
+
+    @Override
+    public Currency targetCurrency() {
+        return targetCurrency;
+    }
+
+    @Override
+    public double rate() {
+        return rate;
+    }
+}

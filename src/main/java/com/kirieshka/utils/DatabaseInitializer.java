@@ -7,7 +7,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-public class DatabaseInitializer {
+public final class DatabaseInitializer {
+    private DatabaseInitializer(){}
     public static void initTablesIfNotExist(Connection connection)
     {
         String[] ddl = {"""

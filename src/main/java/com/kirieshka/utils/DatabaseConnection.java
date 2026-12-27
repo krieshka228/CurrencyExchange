@@ -10,6 +10,7 @@ import java.util.Properties;
 public final class DatabaseConnection {
     private static final String URL;
     private static volatile boolean initializated = false;
+    private DatabaseConnection(){}
 
     static {
         Properties props = new Properties();

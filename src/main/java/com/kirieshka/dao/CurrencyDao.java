@@ -50,7 +50,7 @@ public class CurrencyDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseAddException("Не получилось добавить данные ", ex);
+            throw new DatabaseAddException("Не получилось добавить валюту ", ex);
         }
 
     }
