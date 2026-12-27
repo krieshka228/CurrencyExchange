@@ -6,6 +6,7 @@ target/
 .idea
 .mvn
 pom.xml
+currencyExchange.db
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
