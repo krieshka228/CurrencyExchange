@@ -5,7 +5,6 @@ target/
 .kotlin
 .idea
 .mvn
-pom.xml
 currencyExchange.db
 
 ### IntelliJ IDEA ###
