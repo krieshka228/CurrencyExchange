@@ -9,7 +9,7 @@ import com.kirieshka.utils.DatabaseConnection;
 import java.sql.SQLException;
 import java.util.List;
 
-public class CurrencyService {
+public final class CurrencyService {
     private CurrencyDao cd;
     public CurrencyService()
     {

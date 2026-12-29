@@ -1,0 +1,77 @@
+package com.kirieshka.servlet;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kirieshka.dao.CurrencyDao;
+import com.kirieshka.dao.ExchangeRateDao;
+import com.kirieshka.dto.GetExchangeRatesDTO;
+import com.kirieshka.model.Currency;
+import com.kirieshka.service.ExchangeRatesService;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.List;
+
+@WebServlet("/exchangeRates/*")
+public class ExchangeRateServlet  extends HttpServlet {
+    private ExchangeRatesService service = new ExchangeRatesService();
+    private ObjectMapper mapper = new ObjectMapper();
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    throws IOException {
+        response.setContentType("application/json; charset=UTF-8");
+        String path = request.getPathInfo();
+        mapper.writeValue(response.getWriter(),service.findExchangeRatesForCodes(path));
+    }
+    @Override
+    protected void service(HttpServletRequest request, HttpServletResponse response)
+    {
+        String method = request.getMethod();
+        if(method.equalsIgnoreCase("PATCH"))
+        {
+            try
+            {
+                doPatch(request,response);
+            }
+            catch (IOException ex)
+            {
+                throw new RuntimeException("Не удалось изменить данные: ", ex);
+            }
+        }
+        else if (method.equalsIgnoreCase("GET")){
+            try
+            {
+                doGet(request,response);
+            }
+            catch (IOException ex)
+            {
+                throw new RuntimeException("Не удалось изменить данные: ", ex);
+            }
+        }
+    }
+
+    protected void doPatch(HttpServletRequest request, HttpServletResponse response)
+    throws IOException{
+        try {
+            request.setCharacterEncoding("UTF-8");
+        }
+        catch (IOException ex)
+        {
+            throw new RuntimeException("Нет такой кодировки: ", ex);
+        }
+        response.setContentType("application/json; charset=UTF-8");
+        String body = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        String[] partsBody = body.split("=");
+        double nextRate = Double.parseDouble(partsBody[1]);
+        String path = request.getPathInfo();
+        GetExchangeRatesDTO exchangeRatesDTO;
+        exchangeRatesDTO = service.findExchangeRatesForCodes(path);
+        mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
+
+
+    }
+}

@@ -2,14 +2,14 @@ package com.kirieshka.model;
 
 public final class ExchangeRate {
     private int id;
-    private Currency baseCurrency;
-    private Currency targetCurrency;
+    private int baseCurrencyId;
+    private int targetCurrencyId;
     private double rate;
 
-    public ExchangeRate(int id, Currency baseCurrency, Currency targetCurrency, double rate) {
+    public ExchangeRate(int id, int baseCurrencyId, int targetCurrencyId, double rate) {
         this.id = id;
-        this.baseCurrency = baseCurrency;
-        this.targetCurrency = targetCurrency;
+        this.baseCurrencyId = baseCurrencyId;
+        this.targetCurrencyId = targetCurrencyId;
         this.rate = rate;
     }
 
@@ -17,12 +17,12 @@ public final class ExchangeRate {
         this.id = id;
     }
 
-    public void setBaseCurrency(Currency baseCurrency) {
-        this.baseCurrency = baseCurrency;
+    public void setBaseCurrencyId(int baseCurrencyId) {
+        this.baseCurrencyId = baseCurrencyId;
     }
 
-    public void setTargetCurrency(Currency targetCurrency) {
-        this.targetCurrency = targetCurrency;
+    public void setTargetCurrencyId(int targetCurrencyId) {
+        this.targetCurrencyId = targetCurrencyId;
     }
 
     public void setRate(double rate) {
@@ -33,12 +33,12 @@ public final class ExchangeRate {
         return id;
     }
 
-    public Currency getBaseCurrency() {
-        return baseCurrency;
+    public int getBaseCurrencyId() {
+        return baseCurrencyId;
     }
 
-    public Currency getTargetCurrency() {
-        return targetCurrency;
+    public int getTargetCurrencyId() {
+        return targetCurrencyId;
     }
 
     public double getRate() {

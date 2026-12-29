@@ -70,4 +70,20 @@ public class CurrencyDao {
             throw new DatabaseFindException("Currency по коду не найден: ", ex);
         }
     }
+    public Currency getCurrencyForId(int id)
+    {
+        String sql = "SELECT Id, Code, FullName, Sign FROM Currencies WHERE Id = ?";
+        try(PreparedStatement ps = connection.prepareStatement(sql);) {
+            ps.setInt(1, id);
+            ResultSet rs = ps.executeQuery();
+            if (!rs.next()) {
+                throw new DatabaseFindException("Currency по Id: " + id, null);
+            }
+            return new Currency(rs.getInt("id"), rs.getString("code"), rs.getString("fullName"), rs.getString("sign"));
+        }
+        catch (SQLException ex)
+        {
+            throw new DatabaseFindException("Currency по коду не найден: ", ex);
+        }
+    }
 }
