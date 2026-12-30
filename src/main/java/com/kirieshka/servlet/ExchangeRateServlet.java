@@ -6,6 +6,7 @@ import com.kirieshka.dao.ExchangeRateDao;
 import com.kirieshka.dto.GetExchangeRatesDTO;
 import com.kirieshka.exception.NotExistCoupleCurrency;
 import com.kirieshka.exception.NotExistCurrencyException;
+import com.kirieshka.exception.SameCurrencyException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
@@ -28,15 +29,17 @@ public class ExchangeRateServlet  extends HttpServlet {
         response.setContentType("application/json; charset=UTF-8");
         String path = request.getPathInfo();
         try {
-            try {
-                mapper.writeValue(response.getWriter(),service.findExchangeRatesForCodes(path));
-            }
-            catch (NotExistCoupleCurrency ex)
-            {
-                response.sendError(404);
-            }
+            mapper.writeValue(response.getWriter(),service.findExchangeRatesForCodes(path));
         }
         catch (NotExistCurrencyException ex)
+        {
+            response.sendError(400);
+        }
+        catch (NotExistCoupleCurrency ex)
+         {
+        response.sendError(404);
+         }
+        catch (SameCurrencyException ex)
         {
             response.sendError(400);
         }
@@ -81,7 +84,17 @@ public class ExchangeRateServlet  extends HttpServlet {
         response.setContentType("application/json; charset=UTF-8");
         String body = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         String[] partsBody = body.split("=");
+        if(!partsBody[0].equals("rate") || Boolean.TYPE.isInstance(partsBody[1]))
+        {
+          response.sendError(400);
+          return;
+        }
         double nextRate = Double.parseDouble(partsBody[1]);
+        if(nextRate < 0)
+        {
+            response.sendError(400);
+            return;
+        }
         String path = request.getPathInfo();
         GetExchangeRatesDTO exchangeRatesDTO;
         exchangeRatesDTO = service.findExchangeRatesForCodes(path);

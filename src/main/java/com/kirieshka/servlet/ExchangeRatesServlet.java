@@ -3,6 +3,7 @@ package com.kirieshka.servlet;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.PostExchangeRatesDTO;
 import com.kirieshka.exception.DatabaseAddException;
+import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -46,5 +47,10 @@ public class ExchangeRatesServlet extends HttpServlet {
                 response.sendError(500);
             }
         }
+        catch (NotExistCurrencyException ex)
+        {
+            response.sendError(404);
+        }
+        response.sendError(201);
     }
 }

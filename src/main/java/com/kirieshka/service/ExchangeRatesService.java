@@ -70,6 +70,10 @@ public final class ExchangeRatesService {
         try {
             Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
             Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
+            if(baseCurrency.equals(targetCurrency))
+            {
+                throw new SameCurrencyException("Одинаковые коды валют.");
+            }
             Optional exchangeRateOptional = Optional.of(er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId()).get());
             if(exchangeRateOptional.isPresent())
             {
