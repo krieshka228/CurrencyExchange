@@ -3,11 +3,13 @@ package com.kirieshka.service;
 import com.kirieshka.dao.CurrencyDao;
 import com.kirieshka.dto.GetCurrencyDTO;
 import com.kirieshka.dto.PostCurrencyDTO;
+import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.utils.DatabaseConnection;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 public final class CurrencyService {
     private CurrencyDao cd;
@@ -29,19 +31,19 @@ public final class CurrencyService {
 
     }
     public Currency add(PostCurrencyDTO dto)
-    {
+    throws DatabaseAddException {
         Currency currency = new Currency(null, dto.code(), dto.name(), dto.sign());
         cd.add(currency);
         return currency;
     }
-    public GetCurrencyDTO getCurrencyForCode(String code)
+    public Optional getCurrencyForCode(String code)
     {
         var currency = cd.getCurrencyForCode(code);
-        GetCurrencyDTO dto = new GetCurrencyDTO(
+        Optional dto = Optional.of(new GetCurrencyDTO(
                 currency.getId(),
                 currency.getCode(),
                 currency.getFullName(),
-                currency.getSign());
+                currency.getSign()));
         return dto;
     }
 }

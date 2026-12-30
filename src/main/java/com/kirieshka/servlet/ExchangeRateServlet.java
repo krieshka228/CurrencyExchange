@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dao.CurrencyDao;
 import com.kirieshka.dao.ExchangeRateDao;
 import com.kirieshka.dto.GetExchangeRatesDTO;
+import com.kirieshka.exception.NotExistCoupleCurrency;
+import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
@@ -16,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.List;
 
-@WebServlet("/exchangeRates/*")
+@WebServlet("/exchangeRate/*")
 public class ExchangeRateServlet  extends HttpServlet {
     private ExchangeRatesService service = new ExchangeRatesService();
     private ObjectMapper mapper = new ObjectMapper();
@@ -25,7 +27,20 @@ public class ExchangeRateServlet  extends HttpServlet {
     throws IOException {
         response.setContentType("application/json; charset=UTF-8");
         String path = request.getPathInfo();
-        mapper.writeValue(response.getWriter(),service.findExchangeRatesForCodes(path));
+        try {
+            try {
+                mapper.writeValue(response.getWriter(),service.findExchangeRatesForCodes(path));
+            }
+            catch (NotExistCoupleCurrency ex)
+            {
+                response.sendError(404);
+            }
+        }
+        catch (NotExistCurrencyException ex)
+        {
+            response.sendError(400);
+        }
+
     }
     @Override
     protected void service(HttpServletRequest request, HttpServletResponse response)

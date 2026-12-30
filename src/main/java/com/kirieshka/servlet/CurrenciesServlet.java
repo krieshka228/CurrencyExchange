@@ -2,6 +2,7 @@ package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.PostCurrencyDTO;
+import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.service.CurrencyService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -31,7 +32,26 @@ public class CurrenciesServlet extends HttpServlet {
         String code = request.getParameter("code");
         String fullName = request.getParameter("fullName");
         String sign = request.getParameter("sign");
+        if(code == null || fullName == null || sign == null)
+        {
+            response.sendError(400);
+            return;
+        }
         PostCurrencyDTO dto = new PostCurrencyDTO(code, fullName, sign);
-        service.add(dto);
+        try {
+            service.add(dto);
+        }
+        catch (DatabaseAddException ex)
+        {
+            if(ex.getErrorCode() == 19)
+            {
+                response.sendError(409);
+            }
+            else
+            {
+                response.sendError(500);
+            }
+        }
+
     }
 }

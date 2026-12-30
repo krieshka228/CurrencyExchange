@@ -31,7 +31,7 @@ public class ExchangeRateDao {
             }
             catch (SQLException ex)
             {
-                throw new DatabaseAddException("Не получилось добавить курс: ", ex);
+                throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode());
             }
     }
     public List<ExchangeRate> findAll()

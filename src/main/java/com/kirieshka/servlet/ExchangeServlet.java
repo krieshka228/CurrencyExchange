@@ -21,6 +21,17 @@ public class ExchangeServlet extends HttpServlet {
         response.setContentType("application/json; charset=UTF-8");
         String baseCurrencyCode = (request.getParameter("from"));
         String targetCurrencyCode = (request.getParameter("to"));
+        String amountStr = request.getParameter("amount");
+        if(amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null)
+        {
+            response.sendError(400);
+            return;
+        }
+        if(baseCurrencyCode.equals(targetCurrencyCode))
+        {
+            response.sendError(400);
+            return;
+        }
         double amount = Double.parseDouble(request.getParameter("amount"));
         Optional dtoOptional = service.goExchange(baseCurrencyCode,targetCurrencyCode,amount);
         if(dtoOptional.isPresent())
@@ -30,6 +41,7 @@ public class ExchangeServlet extends HttpServlet {
         else
         {
             response.sendError(404);
+            return;
         }
     }
     @Override

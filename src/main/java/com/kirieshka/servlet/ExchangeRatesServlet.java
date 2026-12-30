@@ -2,6 +2,7 @@ package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.PostExchangeRatesDTO;
+import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,10 +25,26 @@ public class ExchangeRatesServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
     throws IOException {
         request.setCharacterEncoding("UTF-8");
-        int baseCurrencyId = Integer.parseInt(request.getParameter("baseCurrencyId"));
-        int targetCurrencyId = Integer.parseInt(request.getParameter("targetCurrencyId"));
-        double rate = Double.parseDouble(request.getParameter("rate"));
-
-        service.add(new PostExchangeRatesDTO(baseCurrencyId, targetCurrencyId, rate));
+        String baseCurrencyId = request.getParameter("baseCurrencyId");
+        String targetCurrencyId = request.getParameter("targetCurrencyId");
+        String rate = request.getParameter("rate");
+        if(baseCurrencyId == null || targetCurrencyId == null || rate == null || baseCurrencyId.equals(targetCurrencyId))
+        {
+            response.sendError(400);
+        }
+        try {
+             service.add(new PostExchangeRatesDTO(Integer.parseInt(baseCurrencyId), Integer.parseInt(targetCurrencyId), Double.parseDouble(rate)));
+        }
+        catch (DatabaseAddException ex)
+        {
+            if(ex.getErrorCode() == 19)
+            {
+                response.sendError(409);
+            }
+            else
+            {
+                response.sendError(500);
+            }
+        }
     }
 }

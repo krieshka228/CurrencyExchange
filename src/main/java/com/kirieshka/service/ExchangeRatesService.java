@@ -6,9 +6,8 @@ import com.kirieshka.dto.GetCurrencyDTO;
 import com.kirieshka.dto.GetExchangeDTO;
 import com.kirieshka.dto.GetExchangeRatesDTO;
 import com.kirieshka.dto.PostExchangeRatesDTO;
-import com.kirieshka.exception.DatabaseConnectionException;
-import com.kirieshka.exception.DatabaseFindException;
-import com.kirieshka.exception.NotExistCoupleCurrency;
+import com.kirieshka.exception.*;
+import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.model.ExchangeRate;
 import com.kirieshka.utils.DatabaseConnection;
 import com.kirieshka.model.Currency;
@@ -47,7 +46,8 @@ public final class ExchangeRatesService {
         return exchangeRatesDTO;
     }
     public void add(PostExchangeRatesDTO dto)
-    {
+    throws DatabaseAddException{
+
         er.add(dto.baseCurrencyId(),dto.targetCurrencyId(),dto.rate());
     }
     public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
@@ -70,12 +70,20 @@ public final class ExchangeRatesService {
         try {
             Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
             Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
-            ExchangeRate exchangeRate = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId()).get();
-            return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
+            Optional exchangeRateOptional = Optional.of(er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId()).get());
+            if(exchangeRateOptional.isPresent())
+            {
+                ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
+                return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
+            }
+            else
+            {
+                throw new NotExistCoupleCurrency("Нет такого обменного курса. ");
+            }
         }
         catch (IndexOutOfBoundsException ex)
         {
-            throw new NotExistCoupleCurrency("Нет такой пары валют: ", ex);
+            throw new NotExistCurrencyException("Нет такой или таких валют.", ex);
         }
 
 
