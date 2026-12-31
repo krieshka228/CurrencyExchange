@@ -89,20 +89,20 @@ public class ExchangeRateServlet  extends HttpServlet {
         String[] partsBody = body.split("=");
         if(!partsBody[0].equals("rate") || Boolean.TYPE.isInstance(partsBody[1]))
         {
-          response.sendError(400);
+          response.setStatus(400);
+          mapper.writeValue(response.getWriter(), "Не валидная форма. ");
           return;
         }
         double nextRate = Double.parseDouble(partsBody[1]);
         if(nextRate < 0)
         {
-            response.sendError(400);
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), "Курс не может быть отрицательным. ");
             return;
         }
         String path = request.getPathInfo();
         GetExchangeRatesDTO exchangeRatesDTO;
         exchangeRatesDTO = service.findExchangeRatesForCodes(path);
         mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
-
-
     }
 }

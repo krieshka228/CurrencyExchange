@@ -33,6 +33,7 @@ public class ExchangeServlet extends HttpServlet {
         {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Коды валют совпадают. "));
+            return;
         }
         double amount = Double.parseDouble(request.getParameter("amount"));
         Optional dtoOptional = service.goExchange(baseCurrencyCode,targetCurrencyCode,amount);
@@ -44,7 +45,6 @@ public class ExchangeServlet extends HttpServlet {
         {
             response.setStatus(404);
             mapper.writeValue(response.getWriter(), "Такого курса нет. ");
-            return;
         }
     }
     @Override

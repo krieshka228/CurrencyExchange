@@ -45,11 +45,18 @@ public final class ExchangeRatesService {
         }
         return exchangeRatesDTO;
     }
-    public GetExchangeRatesDTO add(PostExchangeRatesDTO dto)
+    public Optional add(PostExchangeRatesDTO dto)
     throws DatabaseAddException{
-
-        ExchangeRate exchangeRate = er.add(dto.baseCurrencyId(),dto.targetCurrencyId(),dto.rate());
-        return new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate());
+        Optional exchangeRateOptional = er.add(dto.baseCurrencyId(),dto.targetCurrencyId(),dto.rate());
+        if(exchangeRateOptional.isPresent())
+        {
+            ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
+            return Optional.of(new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate()));
+        }
+        else
+        {
+            return Optional.empty();
+        }
     }
     public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
     throws DatabaseFindException{

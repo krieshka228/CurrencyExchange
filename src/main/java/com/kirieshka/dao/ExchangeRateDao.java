@@ -20,7 +20,7 @@ public class ExchangeRateDao {
     {
         this.connection = connection;
     }
-    public ExchangeRate add(int baseCurrencyId, int targetCurrencyId, double rate)
+    public Optional add(int baseCurrencyId, int targetCurrencyId, double rate)
     {
             String sqlExchangeRates = "INSERT INTO ExchangeRates(BaseCurrencyId, TargetCurrencyId, Rate)" +
                 "VALUES (?,?,?)";
@@ -29,7 +29,7 @@ public class ExchangeRateDao {
                 pst.setObject(2, targetCurrencyId);
                 pst.setObject(3, rate);
                 pst.executeUpdate();
-                return findForCurrenciesId(baseCurrencyId,targetCurrencyId).get();
+                return findForCurrenciesId(baseCurrencyId,targetCurrencyId);
             }
             catch (SQLException ex)
             {
