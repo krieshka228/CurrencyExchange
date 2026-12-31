@@ -4,9 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dao.CurrencyDao;
 import com.kirieshka.dao.ExchangeRateDao;
 import com.kirieshka.dto.GetExchangeRatesDTO;
-import com.kirieshka.exception.NotExistCoupleCurrency;
-import com.kirieshka.exception.NotExistCurrencyException;
-import com.kirieshka.exception.SameCurrencyException;
+import com.kirieshka.exception.*;
 import com.kirieshka.model.Currency;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
@@ -97,8 +95,16 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         String path = request.getPathInfo();
         GetExchangeRatesDTO exchangeRatesDTO;
-        exchangeRatesDTO = service.findExchangeRatesForCodes(path);
-        mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
+        try{
+            exchangeRatesDTO = service.findExchangeRatesForCodes(path);
+            mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
+
+        }
+        catch (NotExistCoupleCurrency ex)
+        {
+            response.sendError(404);
+        }
+
 
 
     }

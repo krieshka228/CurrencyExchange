@@ -1,5 +1,6 @@
 package com.kirieshka.dao;
 
+import com.kirieshka.exception.DataBaseEditException;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.model.Currency;
@@ -52,7 +53,7 @@ public class ExchangeRateDao {
             throw new DatabaseFindException("Не удалось найти все курсы: ", ex);
         }
     }
-    public Optional<ExchangeRate> findForCurrenciesId(int baseCurrencyId, int targetCurrencyId)
+    public Optional findForCurrenciesId(int baseCurrencyId, int targetCurrencyId)
     {
 
         String sql = "SELECT Id,BaseCurrencyId,TargetCurrencyId,Rate FROM ExchangeRates WHERE BaseCurrencyId = ? AND TargetCurrencyId = ?";
@@ -88,9 +89,7 @@ public class ExchangeRateDao {
         }
         catch (SQLException ex)
         {
-            System.err.println(ex.getSQLState());
-            throw new RuntimeException("Не удалось изменить данные: ", ex);
-
+            throw new DataBaseEditException(String.valueOf(ex.getErrorCode()), ex.getErrorCode());
         }
     }
 

@@ -51,7 +51,7 @@ public final class ExchangeRatesService {
         er.add(dto.baseCurrencyId(),dto.targetCurrencyId(),dto.rate());
     }
     public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
-    {
+    throws DatabaseFindException{
         String[] couple = path.split("/");
         List<Currency> currencies = cd.findAll();
         List<String> codesCurrencies = currencies.stream().map(c-> c.getCode()).toList();
@@ -74,7 +74,8 @@ public final class ExchangeRatesService {
             {
                 throw new SameCurrencyException("Одинаковые коды валют.");
             }
-            Optional exchangeRateOptional = Optional.of(er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId()).get());
+
+            Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
             if(exchangeRateOptional.isPresent())
             {
                 ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
