@@ -1,6 +1,7 @@
 package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.PostExchangeRatesDTO;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.NotExistCurrencyException;
@@ -25,32 +26,39 @@ public class ExchangeRatesServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
     throws IOException {
+        response.setContentType("application/json");
         request.setCharacterEncoding("UTF-8");
         String baseCurrencyId = request.getParameter("baseCurrencyId");
         String targetCurrencyId = request.getParameter("targetCurrencyId");
         String rate = request.getParameter("rate");
+        response.setContentType("application/json");
         if(baseCurrencyId == null || targetCurrencyId == null || rate == null || baseCurrencyId.equals(targetCurrencyId))
         {
-            response.sendError(400);
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
         }
         try {
-             service.add(new PostExchangeRatesDTO(Integer.parseInt(baseCurrencyId), Integer.parseInt(targetCurrencyId), Double.parseDouble(rate)));
+            response.setStatus(201);
+            mapper.writeValue(response.getWriter(),service.add(new PostExchangeRatesDTO(Integer.parseInt(baseCurrencyId), Integer.parseInt(targetCurrencyId), Double.parseDouble(rate))));
         }
         catch (DatabaseAddException ex)
         {
             if(ex.getErrorCode() == 19)
             {
-                response.sendError(409);
+                response.setStatus(409);
+                mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
             }
             else
             {
-                response.sendError(500);
+
+                response.setStatus(500);
+                mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
             }
         }
         catch (NotExistCurrencyException ex)
         {
-            response.sendError(404);
+            response.setStatus(404);
+            mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
         }
-        response.sendError(201);
     }
 }

@@ -1,6 +1,7 @@
 package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,13 +25,14 @@ public class ExchangeServlet extends HttpServlet {
         String amountStr = request.getParameter("amount");
         if(amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null)
         {
-            response.sendError(400);
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
             return;
         }
         if(baseCurrencyCode.equals(targetCurrencyCode))
         {
-            response.sendError(400);
-            return;
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Коды валют совпадают. "));
         }
         double amount = Double.parseDouble(request.getParameter("amount"));
         Optional dtoOptional = service.goExchange(baseCurrencyCode,targetCurrencyCode,amount);
@@ -40,7 +42,8 @@ public class ExchangeServlet extends HttpServlet {
         }
         else
         {
-            response.sendError(404);
+            response.setStatus(404);
+            mapper.writeValue(response.getWriter(), "Такого курса нет. ");
             return;
         }
     }

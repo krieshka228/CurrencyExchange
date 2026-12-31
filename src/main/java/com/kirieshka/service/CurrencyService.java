@@ -4,6 +4,7 @@ import com.kirieshka.dao.CurrencyDao;
 import com.kirieshka.dto.GetCurrencyDTO;
 import com.kirieshka.dto.PostCurrencyDTO;
 import com.kirieshka.exception.DatabaseAddException;
+import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.utils.DatabaseConnection;
 
@@ -37,7 +38,7 @@ public final class CurrencyService {
         return currency;
     }
     public Optional getCurrencyForCode(String code)
-    {
+    throws DatabaseFindException {
         var currency = cd.getCurrencyForCode(code);
         Optional dto = Optional.of(new GetCurrencyDTO(
                 currency.getId(),

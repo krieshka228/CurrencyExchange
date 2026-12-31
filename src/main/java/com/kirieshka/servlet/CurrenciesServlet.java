@@ -1,6 +1,7 @@
 package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.PostCurrencyDTO;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.service.CurrencyService;
@@ -34,7 +35,8 @@ public class CurrenciesServlet extends HttpServlet {
         String sign = request.getParameter("sign");
         if(code == null || fullName == null || sign == null)
         {
-            response.sendError(400);
+            response.setStatus(404);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
             return;
         }
         PostCurrencyDTO dto = new PostCurrencyDTO(code, fullName, sign);
@@ -46,10 +48,12 @@ public class CurrenciesServlet extends HttpServlet {
             if(ex.getErrorCode() == 19)
             {
                 response.sendError(409);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
             else
             {
                 response.sendError(500);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
         }
 

@@ -1,11 +1,11 @@
 package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.kirieshka.dao.CurrencyDao;
-import com.kirieshka.dao.ExchangeRateDao;
+import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.GetExchangeRatesDTO;
-import com.kirieshka.exception.*;
-import com.kirieshka.model.Currency;
+import com.kirieshka.exception.NotExistCoupleCurrency;
+import com.kirieshka.exception.NotExistCurrencyException;
+import com.kirieshka.exception.SameCurrencyException;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -14,8 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
-import java.util.List;
 
 @WebServlet("/exchangeRate/*")
 public class ExchangeRateServlet  extends HttpServlet {
@@ -31,15 +29,22 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         catch (NotExistCurrencyException ex)
         {
-            response.sendError(400);
+            response.setContentType("application/json");
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
+
         }
         catch (NotExistCoupleCurrency ex)
          {
-        response.sendError(404);
+             response.setContentType("application/json");
+             response.setStatus(404);
+             mapper.writeValue(response.getWriter(),ex.getMessage());
          }
         catch (SameCurrencyException ex)
         {
-            response.sendError(400);
+            response.setContentType("application/json");
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(),ex.getMessage());
         }
 
     }
@@ -95,16 +100,8 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         String path = request.getPathInfo();
         GetExchangeRatesDTO exchangeRatesDTO;
-        try{
-            exchangeRatesDTO = service.findExchangeRatesForCodes(path);
-            mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
-
-        }
-        catch (NotExistCoupleCurrency ex)
-        {
-            response.sendError(404);
-        }
-
+        exchangeRatesDTO = service.findExchangeRatesForCodes(path);
+        mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
 
 
     }
