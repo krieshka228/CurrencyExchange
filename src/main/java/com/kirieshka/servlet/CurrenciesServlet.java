@@ -47,6 +47,7 @@ public class CurrenciesServlet extends HttpServlet {
         }
         PostCurrencyDTO dto = new PostCurrencyDTO(code, fullName, sign);
         try {
+            response.setStatus(201);
             service.add(dto);
         }
         catch (DatabaseAddException ex)
