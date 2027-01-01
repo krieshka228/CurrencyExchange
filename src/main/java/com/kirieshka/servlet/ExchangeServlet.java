@@ -47,10 +47,4 @@ public class ExchangeServlet extends HttpServlet {
             mapper.writeValue(response.getWriter(), "Такого курса нет. ");
         }
     }
-    @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-    throws IOException {
-
-
-    }
 }

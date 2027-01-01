@@ -3,6 +3,7 @@ package com.kirieshka.servlet;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.GetExchangeRatesDTO;
+import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.exception.NotExistCoupleCurrency;
 import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.exception.SameCurrencyException;
@@ -29,20 +30,17 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         catch (NotExistCurrencyException ex)
         {
-            response.setContentType("application/json");
             response.setStatus(400);
             mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
 
         }
         catch (NotExistCoupleCurrency ex)
          {
-             response.setContentType("application/json");
              response.setStatus(404);
              mapper.writeValue(response.getWriter(),ex.getMessage());
          }
         catch (SameCurrencyException ex)
         {
-            response.setContentType("application/json");
             response.setStatus(400);
             mapper.writeValue(response.getWriter(),ex.getMessage());
         }
@@ -86,23 +84,41 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         response.setContentType("application/json; charset=UTF-8");
         String body = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        if (body == null)
+        {
+            response.setStatus(404);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр rate отсутствует. "));
+        }
         String[] partsBody = body.split("=");
+        if(partsBody[1].equals(""))
+        {
+            response.setStatus(404);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр rate пустой. "));
+        }
         if(!partsBody[0].equals("rate") || Boolean.TYPE.isInstance(partsBody[1]))
         {
           response.setStatus(400);
-          mapper.writeValue(response.getWriter(), "Не валидная форма. ");
+          mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
           return;
         }
         double nextRate = Double.parseDouble(partsBody[1]);
-        if(nextRate < 0)
+        if(nextRate <= 0)
         {
             response.setStatus(400);
-            mapper.writeValue(response.getWriter(), "Курс не может быть отрицательным. ");
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Курс не может быть отрицательным. "));
             return;
         }
         String path = request.getPathInfo();
         GetExchangeRatesDTO exchangeRatesDTO;
-        exchangeRatesDTO = service.findExchangeRatesForCodes(path);
-        mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
+        try {
+            exchangeRatesDTO = service.findExchangeRatesForCodes(path);
+            mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
+        }
+        catch (DatabaseFindException ex)
+        {
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+        }
+
     }
 }
