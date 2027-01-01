@@ -29,14 +29,20 @@ public class CurrenciesServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
     throws IOException{
-        request.setCharacterEncoding("UTF-8");
         String code = request.getParameter("code");
-        String fullName = request.getParameter("fullName");
+        String fullName = request.getParameter("name");
         String sign = request.getParameter("sign");
-        if(code == null || fullName == null || sign == null)
+        response.setContentType("application/json");
+        if(code == null || sign == null || fullName == null || fullName.equals("") || sign.equals("") || code.equals(""))
         {
-            response.setStatus(404);
+            response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
+            return;
+        }
+        if(code.length() != 3)
+        {
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр код превышает допустимую длину. "));
             return;
         }
         PostCurrencyDTO dto = new PostCurrencyDTO(code, fullName, sign);
@@ -45,7 +51,7 @@ public class CurrenciesServlet extends HttpServlet {
         }
         catch (DatabaseAddException ex)
         {
-            if(ex.getErrorCode() == 19)
+            if(ex.getErrorCode() == 1555 || ex.getErrorCode() == 2067)
             {
                 response.sendError(409);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));

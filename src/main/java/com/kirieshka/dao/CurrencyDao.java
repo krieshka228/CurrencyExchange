@@ -3,6 +3,8 @@ package com.kirieshka.dao;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.model.Currency;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.sql.*;
 import java.util.*;
@@ -50,9 +52,14 @@ public class CurrencyDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseAddException("Не удалось добавить валюту. ", ex, ex.getErrorCode());
-        }
+            if(ex instanceof SQLiteException)
+            {
+                SQLiteErrorCode errorCode = ((SQLiteException) ex).getResultCode();
+                throw new DatabaseAddException("Не получилось добавить курс: ", ex, errorCode.code, ex.getSQLState());
+            }
+            throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode(), ex.getSQLState());
 
+        }
     }
     public Currency getCurrencyForCode(String code)
     {

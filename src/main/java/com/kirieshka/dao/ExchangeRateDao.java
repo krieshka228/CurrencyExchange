@@ -5,6 +5,8 @@ import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.model.ExchangeRate;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -33,7 +35,13 @@ public class ExchangeRateDao {
             }
             catch (SQLException ex)
             {
-                throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode());
+                if(ex instanceof SQLiteException)
+                {
+                    SQLiteErrorCode errorCode = ((SQLiteException) ex).getResultCode();
+                    throw new DatabaseAddException("Не получилось добавить курс: ", ex, errorCode.code, ex.getSQLState());
+                }
+                throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode(), ex.getSQLState());
+
             }
     }
     public List<ExchangeRate> findAll()

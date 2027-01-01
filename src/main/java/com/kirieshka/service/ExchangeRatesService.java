@@ -46,8 +46,8 @@ public final class ExchangeRatesService {
         return exchangeRatesDTO;
     }
     public Optional add(PostExchangeRatesDTO dto)
-    throws DatabaseAddException{
-        Optional exchangeRateOptional = er.add(dto.baseCurrencyId(),dto.targetCurrencyId(),dto.rate());
+    throws DatabaseAddException, DatabaseFindException, CodeIsEmptyException{
+        Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(dto.baseCurrencyCode()).getId() ,cd.getCurrencyForCode(dto.targetCurrencyCode()).getId() ,dto.rate());
         if(exchangeRateOptional.isPresent())
         {
             ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
@@ -63,41 +63,49 @@ public final class ExchangeRatesService {
         String[] couple = path.split("/");
         List<Currency> currencies = cd.findAll();
         List<String> codesCurrencies = currencies.stream().map(c-> c.getCode()).toList();
-        char[] pathSymbols = couple[1].toCharArray();
-        List<String> codes = new ArrayList<>();
-        String code = new String("");
-        for(var symbol: pathSymbols)
-        {
-            code = code + symbol;
-            if(codesCurrencies.contains(code))
-            {
-                codes.add(code);
-                code = "";
-            }
-        }
         try {
-            Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
-            Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
-            if(baseCurrency.equals(targetCurrency))
+            char[] pathSymbols = couple[1].toCharArray();
+            List<String> codes = new ArrayList<>();
+            String code = new String("");
+            for(var symbol: pathSymbols)
             {
-                throw new SameCurrencyException("Одинаковые коды валют.");
+                code = code + symbol;
+                if(codesCurrencies.contains(code))
+                {
+                    codes.add(code);
+                    code = "";
+                }
             }
+            try {
+                Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
+                Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
+                if(baseCurrency.equals(targetCurrency))
+                {
+                    throw new SameCurrencyException("Одинаковые коды валют.");
+                }
 
-            Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
-            if(exchangeRateOptional.isPresent())
-            {
-                ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
-                return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
+                Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
+                if(exchangeRateOptional.isPresent())
+                {
+                    ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
+                    return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
+                }
+                else
+                {
+                    throw new NotExistCoupleCurrency("Нет такого обменного курса. ");
+                }
             }
-            else
+            catch (IndexOutOfBoundsException ex)
             {
-                throw new NotExistCoupleCurrency("Нет такого обменного курса. ");
+                throw new NotExistCurrencyException("Нет такой или таких валют.", ex);
             }
         }
-        catch (IndexOutOfBoundsException ex)
+        catch (ArrayIndexOutOfBoundsException ex)
         {
-            throw new NotExistCurrencyException("Нет такой или таких валют.", ex);
+            throw new CodeIsEmptyException("Код валюты пустой. ");
         }
+
+
 
 
     }

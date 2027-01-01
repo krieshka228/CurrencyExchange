@@ -3,10 +3,7 @@ package com.kirieshka.servlet;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.GetExchangeRatesDTO;
-import com.kirieshka.exception.DatabaseFindException;
-import com.kirieshka.exception.NotExistCoupleCurrency;
-import com.kirieshka.exception.NotExistCurrencyException;
-import com.kirieshka.exception.SameCurrencyException;
+import com.kirieshka.exception.*;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -30,7 +27,7 @@ public class ExchangeRateServlet  extends HttpServlet {
         }
         catch (NotExistCurrencyException ex)
         {
-            response.setStatus(400);
+            response.setStatus(404);
             mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
 
         }
@@ -43,6 +40,11 @@ public class ExchangeRateServlet  extends HttpServlet {
         {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(),ex.getMessage());
+        }
+        catch (CodeIsEmptyException ex)
+        {
+            response.setStatus(200);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
         }
 
     }

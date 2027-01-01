@@ -1,16 +1,14 @@
 package com.kirieshka.dto;
 
-import com.kirieshka.model.Currency;
-
-public record PostExchangeRatesDTO(int baseCurrencyId, int targetCurrencyId, double rate) {
+public record PostExchangeRatesDTO(String baseCurrencyCode, String targetCurrencyCode, double rate) {
     @Override
-    public int baseCurrencyId() {
-        return baseCurrencyId;
+    public String baseCurrencyCode() {
+        return baseCurrencyCode;
     }
 
     @Override
-    public  int targetCurrencyId() {
-        return targetCurrencyId;
+    public  String targetCurrencyCode() {
+        return targetCurrencyCode;
     }
 
     @Override

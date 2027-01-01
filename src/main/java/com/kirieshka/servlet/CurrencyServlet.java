@@ -20,27 +20,33 @@ public class CurrencyServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
     throws IOException {
         String[] path = request.getPathInfo().split("/");
+        response.setContentType("application/json; charset=UTF-8");
         if(path.length != 2)
         {
-            response.setContentType("application/json");
+
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
             return;
 
         }
         String code = path[1];
-
-        response.setContentType("application/json; charset=UTF-8");
-        try
+        if(!code.equals(code.toUpperCase()) || digitsInCode(code) || code.length() != 3 || code.isBlank())
         {
-            Optional currency = service.getCurrencyForCode(code);
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Код валюты не валиден. "));
+            return;
+        }
+            try
+        {
+            Optional currency = service.getCurrencyForCode(code.toUpperCase());
             if(currency.isPresent())
             {
+
                 mapper.writeValue(response.getWriter(), service.getCurrencyForCode(code).get());
             }
             else
             {
-                response.sendError(404);
+                response.setStatus(404);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Такой валюты нет. "));
             }
         }
@@ -52,7 +58,17 @@ public class CurrencyServlet extends HttpServlet {
         }
 
 
-
-
+    }
+    public boolean digitsInCode( String code)
+    {
+        char[] codeSymbols = code.toCharArray();
+        for(var symbol : codeSymbols)
+        {
+            if(Character.isDigit(symbol))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }
