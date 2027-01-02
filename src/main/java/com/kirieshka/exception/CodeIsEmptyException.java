@@ -1,8 +1,8 @@
 package com.kirieshka.exception;
 
-public class CodeIsEmptyException extends RuntimeException{
-    public CodeIsEmptyException(String message) {
-        super(message);
+public class CodeIsEmptyException extends BaseException{
+    public CodeIsEmptyException(String message , int errorCode) {
+        super(message, errorCode);
     }
 
 }

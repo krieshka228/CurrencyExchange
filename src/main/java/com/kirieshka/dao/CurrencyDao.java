@@ -30,11 +30,11 @@ public class CurrencyDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindException("Не удалось найти данные: ", ex);
+            throw new DatabaseFindException("Не удалось найти currencies. ", 500);
         }
     }
     public Currency add(Currency currency)
-    {
+    throws SQLException{
         String sql = "INSERT INTO Currencies (Code,FullName,Sign)" +
                 "VALUES (?,?,?)";
         try(PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -48,17 +48,6 @@ public class CurrencyDao {
                 }
             }
             return currency;
-
-        }
-        catch (SQLException ex)
-        {
-            if(ex instanceof SQLiteException)
-            {
-                SQLiteErrorCode errorCode = ((SQLiteException) ex).getResultCode();
-                throw new DatabaseAddException("Не получилось добавить курс: ", ex, errorCode.code, ex.getSQLState());
-            }
-            throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode(), ex.getSQLState());
-
         }
     }
     public Currency getCurrencyForCode(String code)
@@ -67,30 +56,20 @@ public class CurrencyDao {
         try(PreparedStatement ps = connection.prepareStatement(sql);) {
             ps.setString(1, code);
             ResultSet rs = ps.executeQuery();
-            if (!rs.next()) {
-                throw new DatabaseFindException("Currency по коду не найден: " + code, null);
-            }
             return new Currency(rs.getInt("id"), rs.getString("code"), rs.getString("fullName"), rs.getString("sign"));
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindException("Currency по коду не найден: ", ex);
+            throw new DatabaseFindException("Currency по коду не найден: ", 400);
         }
     }
     public Currency getCurrencyForId(int id)
-    {
+    throws SQLException{
         String sql = "SELECT Id, Code, FullName, Sign FROM Currencies WHERE Id = ?";
         try(PreparedStatement ps = connection.prepareStatement(sql);) {
             ps.setInt(1, id);
             ResultSet rs = ps.executeQuery();
-            if (!rs.next()) {
-                throw new DatabaseFindException("Currency по Id: " + id, null);
-            }
             return new Currency(rs.getInt("id"), rs.getString("code"), rs.getString("fullName"), rs.getString("sign"));
-        }
-        catch (SQLException ex)
-        {
-            throw new DatabaseFindException("Currency по коду не найден: ", ex);
         }
     }
 }

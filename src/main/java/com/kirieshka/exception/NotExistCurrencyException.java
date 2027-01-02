@@ -1,8 +1,8 @@
 package com.kirieshka.exception;
 
-public class NotExistCurrencyException extends RuntimeException{
-    public NotExistCurrencyException (String message, Throwable ex)
+public class NotExistCurrencyException extends BaseException{
+    public NotExistCurrencyException (String message, int errorCode)
     {
-        super(message,ex);
+        super(message, errorCode);
     }
 }

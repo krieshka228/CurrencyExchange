@@ -24,7 +24,7 @@ public class ExchangeRateDao {
         this.connection = connection;
     }
     public Optional add(int baseCurrencyId, int targetCurrencyId, double rate)
-    throws NotExistCoupleCurrency{
+    throws NotExistCoupleCurrency, SQLException{
             String sqlExchangeRates = "INSERT INTO ExchangeRates(BaseCurrencyId, TargetCurrencyId, Rate)" +
                 "VALUES (?,?,?)";
             try(PreparedStatement pst = connection.prepareStatement(sqlExchangeRates)) {
@@ -33,16 +33,6 @@ public class ExchangeRateDao {
                 pst.setObject(3, rate);
                 pst.executeUpdate();
                 return findForCurrenciesId(baseCurrencyId,targetCurrencyId);
-            }
-            catch (SQLException ex)
-            {
-                if(ex instanceof SQLiteException)
-                {
-                    SQLiteErrorCode errorCode = ((SQLiteException) ex).getResultCode();
-                    throw new DatabaseAddException("Не получилось добавить курс: ", ex, errorCode.code, ex.getSQLState());
-                }
-                throw new DatabaseAddException("Не получилось добавить курс: ", ex, ex.getErrorCode(), ex.getSQLState());
-
             }
     }
     public List<ExchangeRate> findAll()
@@ -60,7 +50,7 @@ public class ExchangeRateDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindException("Не удалось найти все курсы: ", ex);
+            throw new DatabaseFindException("Не удалось найти все курсы: ", 500);
         }
     }
     public Optional findForCurrenciesId(int baseCurrencyId, int targetCurrencyId)
@@ -81,11 +71,11 @@ public class ExchangeRateDao {
         }
         catch (SQLException ex)
         {
-            throw new NotExistCoupleCurrency("Не удалось найти ExchangeRate по CurrencyId: ");
+            throw new NotExistCoupleCurrency("Не удалось найти ExchangeRate по CurrencyId: ", 400);
         }
     }
     public ExchangeRate editExchangeRate(ExchangeRate exchangeRate, double nextRate)
-    {
+    throws SQLException{
         String sql = "UPDATE ExchangeRates " +
                 "SET Rate = ? " +
                 "WHERE Id = ?;";
@@ -96,10 +86,6 @@ public class ExchangeRateDao {
             ps.executeUpdate();
             ExchangeRate currentExchangeRate = new ExchangeRate(exchangeRate.getId(), exchangeRate.getBaseCurrencyId(), exchangeRate.getTargetCurrencyId(), nextRate);
             return currentExchangeRate;
-        }
-        catch (SQLException ex)
-        {
-            throw new DataBaseEditException(String.valueOf(ex.getErrorCode()), ex.getErrorCode());
         }
     }
 

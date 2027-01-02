@@ -1,7 +1,7 @@
 package com.kirieshka.exception;
 
-public class DatabaseFindException extends RuntimeException {
-    public DatabaseFindException(String message, Throwable cause) {
-        super(message, cause);
+public class DatabaseFindException extends BaseException {
+    public DatabaseFindException(String message, int errorCode) {
+        super(message, errorCode);
     }
 }

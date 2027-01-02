@@ -1,21 +1,11 @@
 package com.kirieshka.exception;
 
-public class DatabaseAddException extends RuntimeException{
+public class DatabaseAddException extends BaseException{
  private static final long serialVersionUID = 1L;
- private int errorCode;
  private String sqlState;
-public DatabaseAddException(String message, Throwable cause, int errorCode, String sqlState)
+public DatabaseAddException(String message, int errorCode)
 {
- super(message, cause);
- this.errorCode = errorCode;
- this.sqlState = sqlState;
+ super(message, errorCode);
+}
 }
 
- public String getSqlState() {
-  return sqlState;
- }
-
- public int getErrorCode() {
-  return errorCode;
- }
-}

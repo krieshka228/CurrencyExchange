@@ -2,6 +2,7 @@ package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.ErrorJsonResponse;
+import com.kirieshka.exception.BaseException;
 import com.kirieshka.exception.DatabaseFindException;
 import com.kirieshka.service.CurrencyService;
 import jakarta.servlet.annotation.WebServlet;
@@ -19,56 +20,20 @@ public class CurrencyServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
     throws IOException {
-        String[] path = request.getPathInfo().split("/");
+        String path = request.getPathInfo();
         response.setContentType("application/json; charset=UTF-8");
-        if(path.length != 2)
-        {
+        try {
+            Optional currency = service.getCurrencyForCode(path);
+            if (currency.isPresent()) {
 
-            response.setStatus(400);
-            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
-            return;
-
-        }
-        String code = path[1];
-        if(!code.equals(code.toUpperCase()) || digitsInCode(code) || code.length() != 3 || code.isBlank())
-        {
-            response.setStatus(400);
-            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Код валюты не валиден. "));
-            return;
-        }
-            try
-        {
-            Optional currency = service.getCurrencyForCode(code.toUpperCase());
-            if(currency.isPresent())
-            {
-
-                mapper.writeValue(response.getWriter(), service.getCurrencyForCode(code).get());
-            }
-            else
-            {
+                mapper.writeValue(response.getWriter(), service.getCurrencyForCode(path).get());
+            } else {
                 response.setStatus(404);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Такой валюты нет. "));
             }
+        } catch (BaseException ex) {
+                response.setStatus(ex.getErrorCode());
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
         }
-        catch (DatabaseFindException ex)
-        {
-            response.setContentType("application/json");
-            response.setStatus(404);
-            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
-        }
-
-
-    }
-    public boolean digitsInCode( String code)
-    {
-        char[] codeSymbols = code.toCharArray();
-        for(var symbol : codeSymbols)
-        {
-            if(Character.isDigit(symbol))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 }

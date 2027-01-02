@@ -1,9 +1,7 @@
 package com.kirieshka.exception;
 
-public class DataBaseEditException extends RuntimeException {
-    private int errorCode;
+public class DataBaseEditException extends BaseException {
     public DataBaseEditException(String message, int errorCode) {
-        super(message);
-        this.errorCode = errorCode;
+        super(message, errorCode);
     }
 }

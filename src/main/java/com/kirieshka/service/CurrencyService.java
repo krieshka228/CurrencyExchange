@@ -1,12 +1,16 @@
 package com.kirieshka.service;
 
 import com.kirieshka.dao.CurrencyDao;
+import com.kirieshka.dto.ErrorJsonResponse;
 import com.kirieshka.dto.GetCurrencyDTO;
 import com.kirieshka.dto.PostCurrencyDTO;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.DatabaseFindException;
+import com.kirieshka.exception.NotValidParametrsException;
 import com.kirieshka.model.Currency;
 import com.kirieshka.utils.DatabaseConnection;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -31,14 +35,40 @@ public final class CurrencyService {
        return currencies.stream().map(GetCurrencyDTO::from).toList();
 
     }
-    public GetCurrencyDTO add(PostCurrencyDTO dto)
-    throws DatabaseAddException {
-        Currency currency = new Currency(null, dto.code(), dto.name(), dto.sign());
-        cd.add(currency);
-        return new GetCurrencyDTO(currency.getId(), currency.getCode(), currency.getFullName(),currency.getSign());
+    public GetCurrencyDTO add(String code, String name, String sign)
+     {
+         try {
+             if(!isValidParametrs(code, name, sign))
+             {
+                 throw new NotValidParametrsException("Не валидные данные. ", 400);
+             }
+             Currency currency = new Currency(null, code, name, sign);
+             cd.add(currency);
+             return new GetCurrencyDTO(currency.getId(), currency.getCode(), currency.getFullName(),currency.getSign());
+         }
+         catch (SQLException ex)
+         {
+             if(SQLiteException.class.isInstance(ex))
+             {
+                 if(ex.getErrorCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE.code || ex.getErrorCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_PRIMARYKEY.code)
+                 {
+                     throw new DatabaseAddException("Такая валюта уже есть.", 409);
+                 }
+                 else
+                 {
+                     throw new DatabaseAddException("Не удалось добавить валюту. ", 500);
+                 }
+             }
+             else
+             {
+                 throw new DatabaseAddException("Не удалось добавить валюту. ", 500);
+             }
+         }
+
     }
-    public Optional getCurrencyForCode(String code)
+    public Optional getCurrencyForCode(String path)
     throws DatabaseFindException {
+        String code = parseCode(path);
         var currency = cd.getCurrencyForCode(code);
         Optional dto = Optional.of(new GetCurrencyDTO(
                 currency.getId(),
@@ -46,5 +76,41 @@ public final class CurrencyService {
                 currency.getFullName(),
                 currency.getSign()));
         return dto;
+    }
+    public boolean isValidParametrs(String code, String name, String sign)
+    {
+        if(code == null || sign == null || name == null || name.isBlank() || sign.isBlank() || code.isBlank() || code.length() != 3)
+        {
+            return false;
+        }
+        return true;
+    }
+    public String parseCode(String path)
+    {
+        try {
+            String code = path.split("/")[1];
+            if(code.length() != 3 ||  code == null || code.isBlank() || !code.equals(code.toUpperCase()) || digitsInCode(code))
+            {
+                throw new NotValidParametrsException("Не валидные данные. ", 400);
+            }
+            return code;
+        }
+        catch (ArrayIndexOutOfBoundsException ex)
+        {
+            throw new NotValidParametrsException("Не валидные данные. ", 400);
+        }
+
+    }
+    public boolean digitsInCode( String code)
+    {
+        char[] codeSymbols = code.toCharArray();
+        for(var symbol : codeSymbols)
+        {
+            if(Character.isDigit(symbol))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -8,6 +8,8 @@ import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.model.ExchangeRate;
 import com.kirieshka.utils.DatabaseConnection;
 import com.kirieshka.model.Currency;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -35,83 +37,95 @@ public final class ExchangeRatesService {
     {
         List<GetExchangeRatesDTO> exchangeRatesDTO = new ArrayList<>();
         var exchangeRates = er.findAll();
-
-        for(var exchangeRate : exchangeRates)
-        {
-            Currency baseCurrency = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
-            Currency targetCurrency = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
-            exchangeRatesDTO.add(new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate()));
-        }
-        return exchangeRatesDTO;
-    }
-    public GetExchangeRatesDTO add(PostExchangeRatesDTO dto)
-    throws DatabaseAddException, DatabaseFindException, CodeIsEmptyException{
-        double rate = dto.rate();
-        BigDecimal bd = new BigDecimal(Double.toString(rate));
-        bd = bd.setScale(6, RoundingMode.HALF_UP);
-        rate = bd.doubleValue();
-        Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(dto.baseCurrencyCode()).getId() ,cd.getCurrencyForCode(dto.targetCurrencyCode()).getId() , rate);
-            ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
-            return new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate());
-    }
-    public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
-    throws DatabaseFindException{
-        String[] couple = path.split("/");
-        List<Currency> currencies = cd.findAll();
-        List<String> codesCurrencies = currencies.stream().map(c-> c.getCode()).toList();
         try {
-            char[] pathSymbols = couple[1].toCharArray();
-            List<String> codes = new ArrayList<>();
-            String code = new String("");
-            if(pathSymbols.length != 6)
+            for(var exchangeRate : exchangeRates)
             {
-                throw new NotExistCoupleCurrency("Коды превышают или не доходят максимальной длины. ");
+                Currency baseCurrency = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
+                Currency targetCurrency = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
+                exchangeRatesDTO.add(new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate()));
             }
-            for(var symbol: pathSymbols)
-            {
-                code = code + symbol;
-                if(codesCurrencies.contains(code))
-                {
-                    codes.add(code);
-                    code = "";
-                }
-            }
-            try {
-                if(codes.get(0).equals(codes.get(1)))
-                {
-                    throw new SameCurrencyException("Одинаковые коды валют.");
-                }
-                Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
-                Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
-
-
-                Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
-                if(exchangeRateOptional.isPresent())
-                {
-                    ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
-                    return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
-                }
-                else
-                {
-                    throw new NotExistCoupleCurrency("Нет такого обменного курса. ");
-                }
-            }
-            catch (IndexOutOfBoundsException ex)
-            {
-                throw new NotExistCurrencyException("Нет такой или таких валют.", ex);
-            }
+            return exchangeRatesDTO;
         }
-        catch (ArrayIndexOutOfBoundsException ex)
+        catch (SQLException ex)
         {
-            throw new CodeIsEmptyException("Код валюты пустой. ");
+            throw new DatabaseFindException("currency по id не найдено. ", 400);
         }
-
-
-
-
     }
-    public Optional goExchange(String baseCurrencyCode, String targetCurrencyCode, double amount)
+    public GetExchangeRatesDTO add(String baseCurrencyCode, String targetCurrencyCode, String rateStr)
+    throws BaseException{
+        try {
+            if(isValidCodes(baseCurrencyCode, targetCurrencyCode))
+            {
+                double rate = getDigit(rateStr);
+                Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(baseCurrencyCode).getId() ,cd.getCurrencyForCode(targetCurrencyCode).getId() , rate);
+                ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
+                return new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate());
+            }
+            else
+            {
+                throw new NotValidParametrsException("Не валидная форма. ", 400);
+            }
+        }
+        catch (SQLException ex)
+        {
+            if(ex.getErrorCode() == 1550 || ex.getErrorCode() == 2067)
+            {
+                throw new DatabaseAddException("Не получилось добавить курс. ", 409);
+            }
+            else
+            {
+                throw new DatabaseAddException("Не получилось добавить курс. ", 500);
+            }
+        }
+}
+    public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
+    throws DatabaseFindException {
+        String[] couple = path.split("/");
+            List<Currency> currencies = cd.findAll();
+            List<String> codesCurrencies = currencies.stream().map(c -> c.getCode()).toList();
+            try {
+                char[] pathSymbols = couple[1].toCharArray();
+                List<String> codes = new ArrayList<>();
+                String code = new String("");
+                if (pathSymbols.length != 6) {
+                    throw new NotExistCoupleCurrency("Коды превышают или не доходят максимальной длины. ", 404);
+                }
+                for (var symbol : pathSymbols) {
+                    code = code + symbol;
+                    if (codesCurrencies.contains(code)) {
+                        codes.add(code);
+                        code = "";
+                    }
+                }
+                try {
+                    if (codes.get(0).equals(codes.get(1))) {
+                        throw new SameCurrencyException("Одинаковые коды валют.", 400);
+                    }
+                    Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
+                    Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
+
+
+                    Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
+                    if (exchangeRateOptional.isPresent()) {
+                        ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
+                        return new GetExchangeRatesDTO(exchangeRate.getId(), GetCurrencyDTO.from(baseCurrency), GetCurrencyDTO.from(targetCurrency), exchangeRate.getRate());
+                    } else {
+                        throw new NotExistCoupleCurrency("Нет такого обменного курса. ", 404);
+                    }
+                } catch (IndexOutOfBoundsException ex) {
+                    throw new NotExistCurrencyException("Нет такой или таких валют.", 404);
+                }
+            } catch (ArrayIndexOutOfBoundsException ex) {
+                throw new CodeIsEmptyException("Код валюты пустой. ", 400);
+            }
+    }
+    public GetExchangeDTO goExchange(String baseCurrencyCode, String targetCurrencyCode, String amountStr)
     throws  DatabaseFindException, NotExistCoupleCurrency{
+        if(!isValidCodes(baseCurrencyCode,targetCurrencyCode))
+        {
+            throw new NotValidParametrsException("Не валидная форма. ", 400);
+        }
+        double amount = getDigit(amountStr);
         Currency baseCurrency = cd.getCurrencyForCode(baseCurrencyCode);
         Currency targetCurrency = cd.getCurrencyForCode(targetCurrencyCode);
         ExchangeRate exchangeRate;
@@ -121,17 +135,31 @@ public final class ExchangeRatesService {
             exchangeRate = (ExchangeRate) exchangeRateOptional.get();
             double rate = exchangeRate.getRate();
             double converedAmount = rate * amount;
-            Currency baseCurrency1 = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
-            Currency targetCurrency1 = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
-            BigDecimal bd = new BigDecimal(Double.toString(converedAmount));
-            bd = bd.setScale(2, RoundingMode.HALF_UP);
-            converedAmount = bd.doubleValue();
-            GetExchangeDTO exchangeDTO = new GetExchangeDTO(GetCurrencyDTO.from(baseCurrency1),GetCurrencyDTO.from(targetCurrency1),exchangeRate.getRate(), amount, converedAmount);
-            return Optional.of(exchangeDTO);
+            try {
+                Currency baseCurrency1 = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
+                Currency targetCurrency1 = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
+                BigDecimal bd = new BigDecimal(Double.toString(converedAmount));
+                bd = bd.setScale(2, RoundingMode.HALF_UP);
+                converedAmount = bd.doubleValue();
+                GetExchangeDTO exchangeDTO = new GetExchangeDTO(GetCurrencyDTO.from(baseCurrency1),GetCurrencyDTO.from(targetCurrency1),exchangeRate.getRate(), amount, converedAmount);
+                return exchangeDTO;
+            }
+            catch (SQLException ex)
+            {
+                if(SQLiteException.class.isInstance(ex))
+                {
+                    if(ex.getErrorCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_FOREIGNKEY.code)
+                    {
+                        throw new DatabaseFindException("Такой валюты нет. ", 400);
+                    }
+                }
+                throw new DatabaseFindException("Не удалось найти валюту.", 500);
+            }
+
         }
         else
         {
-            return Optional.empty();
+            throw new DatabaseFindException("Нет такого курса. ", 400);
         }
 
     }
@@ -206,11 +234,60 @@ public final class ExchangeRatesService {
             return reversExchangeRate;
         }
     }
-    public GetExchangeRatesDTO editExchangeRate(GetExchangeRatesDTO exchangeRatesDTO, double nextRate)
-    {
+    public GetExchangeRatesDTO editExchangeRate(GetExchangeRatesDTO exchangeRatesDTO, String body)
+    throws BaseException{
+        double nextRate = parseRateInBody(body);
         ExchangeRate exchangeRate = new ExchangeRate(exchangeRatesDTO.id(),exchangeRatesDTO.baseCurrency().id(),exchangeRatesDTO.targetCurrency().id(), exchangeRatesDTO.rate());
-        ExchangeRate nextExchangeRate = er.editExchangeRate(exchangeRate, nextRate);
-        GetExchangeRatesDTO ratesDTO = new GetExchangeRatesDTO(nextExchangeRate.getId(), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getBaseCurrencyId())), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getTargetCurrencyId())), nextExchangeRate.getRate());
-        return ratesDTO;
+        try {
+            ExchangeRate nextExchangeRate = er.editExchangeRate(exchangeRate, nextRate);
+            GetExchangeRatesDTO ratesDTO = new GetExchangeRatesDTO(nextExchangeRate.getId(), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getBaseCurrencyId())), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getTargetCurrencyId())), nextExchangeRate.getRate());
+            return ratesDTO;
+        }
+        catch (SQLException ex)
+        {
+            throw new DataBaseEditException("Не удалось изменить курс. ", 500);
+        }
+
+    }
+    public double parseRateInBody(String body)
+    {
+        if(!isValidBody(body))
+        {
+            throw new NotValidParametrsException("Не валидна форма. ", 400);
+        }
+        String rate = body.split("=")[1];
+        return getDigit(rate);
+    }
+    public boolean isValidBody(String body)
+    {
+        if(body.isBlank())
+        {
+            return false;
+        }
+        String[] partsBody = body.split("=");
+        if(partsBody.length != 2 || partsBody[1].equals("") || partsBody[1].isBlank() || !partsBody[0].equals("rate"))
+        {
+            return false;
+        }
+        return true;
+    }
+    public double getDigit(String digitStr) {
+        try {
+            double digit = Double.parseDouble(digitStr);
+            if (digit > 0) {
+                return digit;
+            } else {
+                throw new NotValidParametrsException("Численный параметр меньше или равен нулю. ", 400);
+            }
+        } catch (NumberFormatException ex) {
+            throw new NotValidParametrsException("Численный параметр не является числом. ", 400);
+        }
+    }
+    public boolean isValidCodes(String baseCurrencyCode, String targetCurrencyCode)
+    {
+        if (targetCurrencyCode.length() != 3 || baseCurrencyCode.length() != 3 || baseCurrencyCode == null || targetCurrencyCode == null ||  baseCurrencyCode.equals(targetCurrencyCode) || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank() || !baseCurrencyCode.equals(baseCurrencyCode.toUpperCase()) || !targetCurrencyCode.equals(targetCurrencyCode.toUpperCase())) {
+            return false;
+        }
+        return true;
     }
 }
