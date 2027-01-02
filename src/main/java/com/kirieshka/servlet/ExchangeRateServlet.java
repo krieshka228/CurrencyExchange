@@ -34,12 +34,12 @@ public class ExchangeRateServlet  extends HttpServlet {
         catch (NotExistCoupleCurrency ex)
          {
              response.setStatus(404);
-             mapper.writeValue(response.getWriter(),ex.getMessage());
+             mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
          }
         catch (SameCurrencyException ex)
         {
             response.setStatus(400);
-            mapper.writeValue(response.getWriter(),ex.getMessage());
+            mapper.writeValue(response.getWriter(),new ErrorJsonResponse(ex.getMessage()));
         }
         catch (CodeIsEmptyException ex)
         {
