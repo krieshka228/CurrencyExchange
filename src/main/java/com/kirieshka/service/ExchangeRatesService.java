@@ -2,16 +2,15 @@ package com.kirieshka.service;
 
 import com.kirieshka.dao.CurrencyDao;
 import com.kirieshka.dao.ExchangeRateDao;
-import com.kirieshka.dto.GetCurrencyDTO;
-import com.kirieshka.dto.GetExchangeDTO;
-import com.kirieshka.dto.GetExchangeRatesDTO;
-import com.kirieshka.dto.PostExchangeRatesDTO;
+import com.kirieshka.dto.*;
 import com.kirieshka.exception.*;
 import com.kirieshka.exception.NotExistCurrencyException;
 import com.kirieshka.model.ExchangeRate;
 import com.kirieshka.utils.DatabaseConnection;
 import com.kirieshka.model.Currency;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +46,11 @@ public final class ExchangeRatesService {
     }
     public Optional add(PostExchangeRatesDTO dto)
     throws DatabaseAddException, DatabaseFindException, CodeIsEmptyException{
-        Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(dto.baseCurrencyCode()).getId() ,cd.getCurrencyForCode(dto.targetCurrencyCode()).getId() ,dto.rate());
+        double rate = dto.rate();
+        BigDecimal bd = new BigDecimal(Double.toString(rate));
+        bd = bd.setScale(6, RoundingMode.HALF_UP);
+        rate = bd.doubleValue();
+        Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(dto.baseCurrencyCode()).getId() ,cd.getCurrencyForCode(dto.targetCurrencyCode()).getId() , rate);
         if(exchangeRateOptional.isPresent())
         {
             ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
@@ -67,6 +70,10 @@ public final class ExchangeRatesService {
             char[] pathSymbols = couple[1].toCharArray();
             List<String> codes = new ArrayList<>();
             String code = new String("");
+            if(pathSymbols.length != 6)
+            {
+                throw new NotExistCoupleCurrency("Коды превышают или не доходят максимальной длины. ");
+            }
             for(var symbol: pathSymbols)
             {
                 code = code + symbol;
@@ -110,11 +117,10 @@ public final class ExchangeRatesService {
 
     }
     public Optional goExchange(String baseCurrencyCode, String targetCurrencyCode, double amount)
-    {
+    throws  DatabaseFindException, NotExistCoupleCurrency{
         Currency baseCurrency = cd.getCurrencyForCode(baseCurrencyCode);
         Currency targetCurrency = cd.getCurrencyForCode(targetCurrencyCode);
         ExchangeRate exchangeRate;
-        GetExchangeDTO exchangeDTO;
         Optional exchangeRateOptional = findExchangeRateForCurrenciesId(baseCurrency.getId(),targetCurrency.getId());
         if(exchangeRateOptional.isPresent())
         {
@@ -123,8 +129,10 @@ public final class ExchangeRatesService {
             double converedAmount = rate * amount;
             Currency baseCurrency1 = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
             Currency targetCurrency1 = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
-            GetExchangeRatesDTO exchangeRatesDTO = new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(baseCurrency1),GetCurrencyDTO.from(targetCurrency1),exchangeRate.getRate());
-            exchangeDTO = new GetExchangeDTO(exchangeRatesDTO, amount, converedAmount);
+            BigDecimal bd = new BigDecimal(Double.toString(converedAmount));
+            bd = bd.setScale(6, RoundingMode.HALF_UP);
+            converedAmount = bd.doubleValue();
+            GetExchangeDTO exchangeDTO = new GetExchangeDTO(GetCurrencyDTO.from(baseCurrency1),GetCurrencyDTO.from(targetCurrency1),exchangeRate.getRate(), amount, converedAmount);
             return Optional.of(exchangeDTO);
         }
         else
@@ -206,7 +214,7 @@ public final class ExchangeRatesService {
     }
     public GetExchangeRatesDTO editExchangeRate(GetExchangeRatesDTO exchangeRatesDTO, double nextRate)
     {
-        ExchangeRate exchangeRate = new ExchangeRate(exchangeRatesDTO.Id(),exchangeRatesDTO.baseCurrency().id(),exchangeRatesDTO.targetCurrency().id(), exchangeRatesDTO.rate());
+        ExchangeRate exchangeRate = new ExchangeRate(exchangeRatesDTO.id(),exchangeRatesDTO.baseCurrency().id(),exchangeRatesDTO.targetCurrency().id(), exchangeRatesDTO.rate());
         ExchangeRate nextExchangeRate = er.editExchangeRate(exchangeRate, nextRate);
         GetExchangeRatesDTO ratesDTO = new GetExchangeRatesDTO(nextExchangeRate.getId(), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getBaseCurrencyId())), GetCurrencyDTO.from(cd.getCurrencyForId(nextExchangeRate.getTargetCurrencyId())), nextExchangeRate.getRate());
         return ratesDTO;

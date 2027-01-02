@@ -2,10 +2,10 @@ package com.kirieshka.dto;
 
 import com.kirieshka.model.Currency;
 
-public record GetExchangeRatesDTO(int Id, GetCurrencyDTO baseCurrency, GetCurrencyDTO targetCurrency, double rate) {
+public record GetExchangeRatesDTO(int id, GetCurrencyDTO baseCurrency, GetCurrencyDTO targetCurrency, double rate) {
     @Override
-    public int Id() {
-        return Id;
+    public int id() {
+        return id;
     }
 
     @Override
@@ -23,3 +23,4 @@ public record GetExchangeRatesDTO(int Id, GetCurrencyDTO baseCurrency, GetCurren
         return rate;
     }
 }
+

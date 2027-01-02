@@ -77,24 +77,17 @@ public class ExchangeRateServlet  extends HttpServlet {
 
     protected void doPatch(HttpServletRequest request, HttpServletResponse response)
     throws IOException{
-        try {
-            request.setCharacterEncoding("UTF-8");
-        }
-        catch (IOException ex)
-        {
-            throw new RuntimeException("Нет такой кодировки: ", ex);
-        }
         response.setContentType("application/json; charset=UTF-8");
         String body = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        if (body == null)
+        if (body.isBlank())
         {
-            response.setStatus(404);
+            response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр rate отсутствует. "));
         }
         String[] partsBody = body.split("=");
-        if(partsBody[1].equals(""))
+        if(partsBody.length != 2 || partsBody[1].equals("") || partsBody[1].isBlank())
         {
-            response.setStatus(404);
+            response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр rate пустой. "));
         }
         if(!partsBody[0].equals("rate") || Boolean.TYPE.isInstance(partsBody[1]))
@@ -117,6 +110,21 @@ public class ExchangeRateServlet  extends HttpServlet {
             mapper.writeValue(response.getWriter(), service.editExchangeRate(exchangeRatesDTO, nextRate));
         }
         catch (DatabaseFindException ex)
+        {
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+        }
+        catch (NotExistCurrencyException ex)
+        {
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+        }
+        catch (NotExistCoupleCurrency ex)
+        {
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+        }
+        catch (SameCurrencyException ex)
         {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));

@@ -2,6 +2,8 @@ package com.kirieshka.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kirieshka.dto.ErrorJsonResponse;
+import com.kirieshka.exception.DatabaseFindException;
+import com.kirieshka.exception.NotExistCoupleCurrency;
 import com.kirieshka.service.ExchangeRatesService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -23,7 +25,7 @@ public class ExchangeServlet extends HttpServlet {
         String baseCurrencyCode = (request.getParameter("from"));
         String targetCurrencyCode = (request.getParameter("to"));
         String amountStr = request.getParameter("amount");
-        if(amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null)
+        if(amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null || amountStr.isBlank() || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank())
         {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
@@ -35,16 +37,43 @@ public class ExchangeServlet extends HttpServlet {
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Коды валют совпадают. "));
             return;
         }
-        double amount = Double.parseDouble(request.getParameter("amount"));
-        Optional dtoOptional = service.goExchange(baseCurrencyCode,targetCurrencyCode,amount);
-        if(dtoOptional.isPresent())
-        {
-            mapper.writeValue(response.getWriter(), service.goExchange(baseCurrencyCode,targetCurrencyCode,amount).get());
+        try {
+            double amount = Double.parseDouble(request.getParameter("amount"));
+            if(amount < 0)
+            {
+                response.setStatus(400);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Параметр amount отрицательный. "));
+                return;
+            }
+            try
+            {
+                Optional dtoOptional = service.goExchange(baseCurrencyCode,targetCurrencyCode,amount);
+                if(dtoOptional.isPresent()) {
+                    mapper.writeValue(response.getWriter(), dtoOptional.get());
+                }
+                else
+                {
+                    response.setStatus(404);
+                    mapper.writeValue(response.getWriter(), "Такого курса нет. ");
+                }
+            }
+            catch (DatabaseFindException ex)
+            {
+                response.setStatus(404);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+            }
+            catch (NotExistCoupleCurrency ex)
+            {
+                response.setStatus(404);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+            }
         }
-        else
+        catch (NumberFormatException ex)
         {
-            response.setStatus(404);
-            mapper.writeValue(response.getWriter(), "Такого курса нет. ");
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("amount не является числом. "));
         }
+
+
     }
 }

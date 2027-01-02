@@ -3,6 +3,7 @@ package com.kirieshka.dao;
 import com.kirieshka.exception.DataBaseEditException;
 import com.kirieshka.exception.DatabaseAddException;
 import com.kirieshka.exception.DatabaseFindException;
+import com.kirieshka.exception.NotExistCoupleCurrency;
 import com.kirieshka.model.Currency;
 import com.kirieshka.model.ExchangeRate;
 import org.sqlite.SQLiteErrorCode;
@@ -23,7 +24,7 @@ public class ExchangeRateDao {
         this.connection = connection;
     }
     public Optional add(int baseCurrencyId, int targetCurrencyId, double rate)
-    {
+    throws NotExistCoupleCurrency{
             String sqlExchangeRates = "INSERT INTO ExchangeRates(BaseCurrencyId, TargetCurrencyId, Rate)" +
                 "VALUES (?,?,?)";
             try(PreparedStatement pst = connection.prepareStatement(sqlExchangeRates)) {
@@ -80,7 +81,7 @@ public class ExchangeRateDao {
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindException("Не удалось найти ExchangeRate по CurrencyId: ", ex);
+            throw new NotExistCoupleCurrency("Не удалось найти ExchangeRate по CurrencyId: ");
         }
     }
     public ExchangeRate editExchangeRate(ExchangeRate exchangeRate, double nextRate)
