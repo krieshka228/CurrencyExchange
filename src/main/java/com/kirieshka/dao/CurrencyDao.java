@@ -56,11 +56,15 @@ public class CurrencyDao {
         try(PreparedStatement ps = connection.prepareStatement(sql);) {
             ps.setString(1, code);
             ResultSet rs = ps.executeQuery();
+            if(!rs.next())
+            {
+                throw new DatabaseFindException("Currency по коду не найден: ", 404);
+            }
             return new Currency(rs.getInt("id"), rs.getString("code"), rs.getString("fullName"), rs.getString("sign"));
         }
         catch (SQLException ex)
         {
-            throw new DatabaseFindException("Currency по коду не найден: ", 400);
+            throw new DatabaseFindException("Currency по коду не найден: ", 404);
         }
     }
     public Currency getCurrencyForId(int id)

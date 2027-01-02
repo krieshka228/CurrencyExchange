@@ -19,10 +19,12 @@ public final class DatabaseInitializer {
                 Sign VARCHAR NOT NULL);""",
                 """
                 CREATE TABLE IF NOT EXISTS ExchangeRates(
-                id INTEGER PRIMARY KEY NOT NULL,
-                BaseCurrencyId INTEGER NOT NULL REFERENCES Currencies(ID),
-                TargetCurrencyId INTEGER NOT NULL REFERENCES Currencies(ID),
-                Rate DECIMAL(6) NOT NULL);
+                    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                    BaseCurrencyId INTEGER NOT NULL REFERENCES Currencies(ID),
+                    TargetCurrencyId INTEGER NOT NULL REFERENCES Currencies(ID),
+                    Rate DECIMAL(6) NOT NULL CHECK (Rate > 0),
+                    UNIQUE (BaseCurrencyId, TargetCurrencyId)
+                );
                 """};
         try(Statement st = connection.createStatement()){
             st.execute("PRAGMA foreign_keys = ON");

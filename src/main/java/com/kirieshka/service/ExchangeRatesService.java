@@ -68,14 +68,13 @@ public final class ExchangeRatesService {
         }
         catch (SQLException ex)
         {
-            if(ex.getErrorCode() == 1550 || ex.getErrorCode() == 2067)
-            {
-                throw new DatabaseAddException("Не получилось добавить курс. ", 409);
+            if(SQLiteException.class.isInstance(ex)) {
+                SQLiteException sqLiteEx = (SQLiteException) ex;
+                if (sqLiteEx.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE || sqLiteEx.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_PRIMARYKEY) {
+                    throw new DatabaseAddException("Такой курс уже есть.", 409);
+                }
             }
-            else
-            {
-                throw new DatabaseAddException("Не получилось добавить курс. ", 500);
-            }
+            throw new DatabaseAddException("Не удалось добавить курс. ", 500);
         }
 }
     public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
@@ -159,7 +158,7 @@ public final class ExchangeRatesService {
         }
         else
         {
-            throw new DatabaseFindException("Нет такого курса. ", 400);
+            throw new DatabaseFindException("Нет такого курса. ", 404);
         }
 
     }
@@ -273,6 +272,10 @@ public final class ExchangeRatesService {
     }
     public double getDigit(String digitStr) {
         try {
+            if(digitStr == null)
+            {
+                throw new NotValidParametrsException("Численный параметр отсутвует. ", 400);
+            }
             double digit = Double.parseDouble(digitStr);
             if (digit > 0) {
                 return digit;
@@ -285,7 +288,7 @@ public final class ExchangeRatesService {
     }
     public boolean isValidCodes(String baseCurrencyCode, String targetCurrencyCode)
     {
-        if (targetCurrencyCode.length() != 3 || baseCurrencyCode.length() != 3 || baseCurrencyCode == null || targetCurrencyCode == null ||  baseCurrencyCode.equals(targetCurrencyCode) || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank() || !baseCurrencyCode.equals(baseCurrencyCode.toUpperCase()) || !targetCurrencyCode.equals(targetCurrencyCode.toUpperCase())) {
+        if (baseCurrencyCode == null || targetCurrencyCode == null || targetCurrencyCode.length() != 3 || baseCurrencyCode.length() != 3 ||  baseCurrencyCode.equals(targetCurrencyCode) || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank() || !baseCurrencyCode.equals(baseCurrencyCode.toUpperCase()) || !targetCurrencyCode.equals(targetCurrencyCode.toUpperCase())) {
             return false;
         }
         return true;

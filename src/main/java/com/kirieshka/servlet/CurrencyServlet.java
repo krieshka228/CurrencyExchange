@@ -23,15 +23,9 @@ public class CurrencyServlet extends HttpServlet {
         String path = request.getPathInfo();
         response.setContentType("application/json; charset=UTF-8");
         try {
-            Optional currency = service.getCurrencyForCode(path);
-            if (currency.isPresent()) {
-
-                mapper.writeValue(response.getWriter(), service.getCurrencyForCode(path).get());
-            } else {
-                response.setStatus(404);
-                mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Такой валюты нет. "));
-            }
-        } catch (BaseException ex) {
+            mapper.writeValue(response.getWriter(), service.getCurrencyForCode(path));
+        }
+        catch (BaseException ex) {
                 response.setStatus(ex.getErrorCode());
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
         }

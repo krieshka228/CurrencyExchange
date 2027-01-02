@@ -43,7 +43,7 @@ public class ExchangeRatesServlet extends HttpServlet {
         catch (BaseException ex)
         {
             response.setStatus(ex.getErrorCode());
-            mapper.writeValue(response.getWriter(), ex.getMessage());
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
         }
     }
 }

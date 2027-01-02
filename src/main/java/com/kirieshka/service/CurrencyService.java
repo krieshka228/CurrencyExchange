@@ -50,36 +50,30 @@ public final class CurrencyService {
          {
              if(SQLiteException.class.isInstance(ex))
              {
-                 if(ex.getErrorCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE.code || ex.getErrorCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_PRIMARYKEY.code)
+                 SQLiteException sqLiteEx = (SQLiteException) ex;
+                 if(sqLiteEx.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE|| sqLiteEx.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_PRIMARYKEY)
                  {
                      throw new DatabaseAddException("Такая валюта уже есть.", 409);
                  }
-                 else
-                 {
-                     throw new DatabaseAddException("Не удалось добавить валюту. ", 500);
-                 }
              }
-             else
-             {
-                 throw new DatabaseAddException("Не удалось добавить валюту. ", 500);
-             }
+             throw new DatabaseAddException("Не удалось добавить валюту. ", 500);
          }
 
     }
-    public Optional getCurrencyForCode(String path)
+    public GetCurrencyDTO getCurrencyForCode(String path)
     throws DatabaseFindException {
         String code = parseCode(path);
         var currency = cd.getCurrencyForCode(code);
-        Optional dto = Optional.of(new GetCurrencyDTO(
+        GetCurrencyDTO dto = new GetCurrencyDTO(
                 currency.getId(),
                 currency.getCode(),
                 currency.getFullName(),
-                currency.getSign()));
+                currency.getSign());
         return dto;
     }
     public boolean isValidParametrs(String code, String name, String sign)
     {
-        if(code == null || sign == null || name == null || name.isBlank() || sign.isBlank() || code.isBlank() || code.length() != 3)
+        if(!isValidCode(code) || sign == null || name == null || name.isBlank() || sign.isBlank())
         {
             return false;
         }
@@ -112,5 +106,9 @@ public final class CurrencyService {
             }
         }
         return false;
+    }
+    public boolean isValidCode(String code)
+    {
+        return code.length() == 3 &&  code != null && !code.isBlank() && code.equals(code.toUpperCase()) && !digitsInCode(code);
     }
 }
