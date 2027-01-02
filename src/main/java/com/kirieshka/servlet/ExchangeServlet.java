@@ -25,7 +25,7 @@ public class ExchangeServlet extends HttpServlet {
         String baseCurrencyCode = (request.getParameter("from"));
         String targetCurrencyCode = (request.getParameter("to"));
         String amountStr = request.getParameter("amount");
-        if(amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null || amountStr.isBlank() || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank())
+        if(!targetCurrencyCode.equals(targetCurrencyCode.toUpperCase()) || !baseCurrencyCode.equals(baseCurrencyCode.toUpperCase()) || baseCurrencyCode.length() != 3 || targetCurrencyCode.length() != 3 || amountStr == null || baseCurrencyCode == null || targetCurrencyCode == null || amountStr.isBlank() || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank())
         {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
@@ -59,7 +59,7 @@ public class ExchangeServlet extends HttpServlet {
             }
             catch (DatabaseFindException ex)
             {
-                response.setStatus(404);
+                response.setStatus(400);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
             catch (NotExistCoupleCurrency ex)

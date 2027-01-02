@@ -44,22 +44,15 @@ public final class ExchangeRatesService {
         }
         return exchangeRatesDTO;
     }
-    public Optional add(PostExchangeRatesDTO dto)
+    public GetExchangeRatesDTO add(PostExchangeRatesDTO dto)
     throws DatabaseAddException, DatabaseFindException, CodeIsEmptyException{
         double rate = dto.rate();
         BigDecimal bd = new BigDecimal(Double.toString(rate));
         bd = bd.setScale(6, RoundingMode.HALF_UP);
         rate = bd.doubleValue();
         Optional exchangeRateOptional = er.add(cd.getCurrencyForCode(dto.baseCurrencyCode()).getId() ,cd.getCurrencyForCode(dto.targetCurrencyCode()).getId() , rate);
-        if(exchangeRateOptional.isPresent())
-        {
             ExchangeRate exchangeRate = (ExchangeRate) exchangeRateOptional.get();
-            return Optional.of(new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate()));
-        }
-        else
-        {
-            return Optional.empty();
-        }
+            return new GetExchangeRatesDTO(exchangeRate.getId(),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getBaseCurrencyId())),GetCurrencyDTO.from(cd.getCurrencyForId(exchangeRate.getTargetCurrencyId())),exchangeRate.getRate());
     }
     public GetExchangeRatesDTO findExchangeRatesForCodes(String path)
     throws DatabaseFindException{
@@ -84,12 +77,13 @@ public final class ExchangeRatesService {
                 }
             }
             try {
-                Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
-                Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
-                if(baseCurrency.equals(targetCurrency))
+                if(codes.get(0).equals(codes.get(1)))
                 {
                     throw new SameCurrencyException("Одинаковые коды валют.");
                 }
+                Currency baseCurrency = cd.getCurrencyForCode(codes.get(0));
+                Currency targetCurrency = cd.getCurrencyForCode(codes.get(1));
+
 
                 Optional exchangeRateOptional = er.findForCurrenciesId(baseCurrency.getId(), targetCurrency.getId());
                 if(exchangeRateOptional.isPresent())
@@ -130,7 +124,7 @@ public final class ExchangeRatesService {
             Currency baseCurrency1 = cd.getCurrencyForId(exchangeRate.getBaseCurrencyId());
             Currency targetCurrency1 = cd.getCurrencyForId(exchangeRate.getTargetCurrencyId());
             BigDecimal bd = new BigDecimal(Double.toString(converedAmount));
-            bd = bd.setScale(6, RoundingMode.HALF_UP);
+            bd = bd.setScale(2, RoundingMode.HALF_UP);
             converedAmount = bd.doubleValue();
             GetExchangeDTO exchangeDTO = new GetExchangeDTO(GetCurrencyDTO.from(baseCurrency1),GetCurrencyDTO.from(targetCurrency1),exchangeRate.getRate(), amount, converedAmount);
             return Optional.of(exchangeDTO);

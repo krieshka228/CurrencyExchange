@@ -48,18 +48,18 @@ public class CurrenciesServlet extends HttpServlet {
         PostCurrencyDTO dto = new PostCurrencyDTO(code, fullName, sign);
         try {
             response.setStatus(201);
-            service.add(dto);
+            mapper.writeValue(response.getWriter(), service.add(dto));
         }
         catch (DatabaseAddException ex)
         {
             if(ex.getErrorCode() == 1555 || ex.getErrorCode() == 2067)
             {
-                response.sendError(409);
+                response.setStatus(409);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
             else
             {
-                response.sendError(500);
+                response.setStatus(500);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
         }

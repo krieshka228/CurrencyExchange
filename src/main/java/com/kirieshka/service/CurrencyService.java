@@ -31,11 +31,11 @@ public final class CurrencyService {
        return currencies.stream().map(GetCurrencyDTO::from).toList();
 
     }
-    public Currency add(PostCurrencyDTO dto)
+    public GetCurrencyDTO add(PostCurrencyDTO dto)
     throws DatabaseAddException {
         Currency currency = new Currency(null, dto.code(), dto.name(), dto.sign());
         cd.add(currency);
-        return currency;
+        return new GetCurrencyDTO(currency.getId(), currency.getCode(), currency.getFullName(),currency.getSign());
     }
     public Optional getCurrencyForCode(String code)
     throws DatabaseFindException {

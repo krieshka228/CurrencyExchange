@@ -22,50 +22,61 @@ public class ExchangeRatesServlet extends HttpServlet {
     private ExchangeRatesService exchangeRatesService = new ExchangeRatesService();
     private CurrencyService currencyService = new CurrencyService();
     private ObjectMapper mapper = new ObjectMapper();
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
-    throws IOException {
+            throws IOException {
         response.setContentType("application/json; charset=UTF-8");
         mapper.writeValue(response.getWriter(), exchangeRatesService.findAll());
 
     }
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
-    throws IOException {
+            throws IOException {
         response.setContentType("application/json");
         request.setCharacterEncoding("UTF-8");
         String baseCurrencyCode = request.getParameter("baseCurrencyCode");
         String targetCurrencyCode = request.getParameter("targetCurrencyCode");
-        String rate = request.getParameter("rate");
-        response.setContentType("application/json");
-        if(baseCurrencyCode == null || targetCurrencyCode == null || rate == null || baseCurrencyCode.equals(targetCurrencyCode))
-        {
+        String rateStr = request.getParameter("rate");
+        if (targetCurrencyCode.length() != 3 || baseCurrencyCode.length() != 3 || baseCurrencyCode == null || targetCurrencyCode == null || rateStr == null || baseCurrencyCode.equals(targetCurrencyCode) || baseCurrencyCode.isBlank() || targetCurrencyCode.isBlank() || !baseCurrencyCode.equals(baseCurrencyCode.toUpperCase()) || !targetCurrencyCode.equals(targetCurrencyCode.toUpperCase())) {
             response.setStatus(400);
             mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
         }
         try {
-            response.setStatus(201);
-            mapper.writeValue(response.getWriter(), exchangeRatesService.add(new PostExchangeRatesDTO(baseCurrencyCode, targetCurrencyCode, Double.parseDouble(rate))));
-        }
-        catch (DatabaseAddException ex) {
-            if (ex.getErrorCode() == 1555 || ex.getErrorCode() == 2067) {
-                response.setStatus(409);
+            double rate = Double.parseDouble(rateStr);
+            if (rate <= 0) {
+                response.setStatus(400);
+                mapper.writeValue(response.getWriter(), new ErrorJsonResponse("Не валидная форма. "));
+            }
+            try {
+                response.setStatus(201);
+                mapper.writeValue(response.getWriter(), exchangeRatesService.add(new PostExchangeRatesDTO(baseCurrencyCode, targetCurrencyCode, rate)));
+            }
+            catch (DatabaseAddException ex) {
+                if (ex.getErrorCode() == 1555 || ex.getErrorCode() == 2067) {
+                    response.setStatus(409);
+                    mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+                }
+                else
+                {
+                    response.setStatus(500);
+                    mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+                }
+            }
+            catch (DatabaseFindException ex) {
+                response.setStatus(404);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
-            } else {
-
-                response.setStatus(500);
+            }
+            catch (CodeIsEmptyException ex) {
+                response.setStatus(200);
                 mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
             }
         }
-        catch (DatabaseFindException ex)
+        catch (NumberFormatException ex)
         {
-            response.setStatus(404);
-            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
-        }
-        catch (CodeIsEmptyException ex)
-        {
-            response.setStatus(200);
-            mapper.writeValue(response.getWriter(), new ErrorJsonResponse(ex.getMessage()));
+            response.setStatus(400);
+            mapper.writeValue(response.getWriter(), new ErrorJsonResponse("rate не является чилом. "));
         }
     }
 }
